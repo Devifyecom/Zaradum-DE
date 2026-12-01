@@ -1,0 +1,79 @@
+<script>
+  setInterval(function () {
+  if (typeof otfbq != 'undefined') {
+    $.ajax({
+      type: 'GET',
+      url: '/cart.js',
+      dataType: 'json',
+    }).done((cart) => {
+      let cart_local_count = localStorage.getItem('item_count');
+      localStorage.setItem('OTPXADDED', 1);
+      if (cart_local_count != cart.item_count) {
+        window.localStorage.setItem('item_count', cart.item_count);
+      }
+      if (
+        cart_local_count < cart.item_count &&
+        +omegaFBSettings.settings.capi_track_addtocart == 1
+      ) {
+        const event_id = generateEventID(36);
+        const lastItem = cart.items[0];
+        let content_name = lastItem['product_title'];
+        const content_type =
+          omegaFBSettings.settings.content_type_event.toString() == '1'
+            ? 'product'
+            : 'product_group';
+        //detect content id
+        const content_ids =
+          content_type == 'product_group'
+            ? lastItem['product_id']
+            : lastItem['variant_id'];
+    
+        arrayFBPixelTrack.forEach(function (element, index) {
+          otfbq(
+            `${element}`,
+            'AddToCart',
+            {
+              content_type: content_type,
+              content_ids: content_ids,
+              currency: Shopify.currency.active,
+              value: parseFloat(cart.total_price) / 100,
+              num_items: cart.item_count,
+              content_name: content_name,
+            },
+            event_id,
+          );
+        });
+        trackEventFBConversionAPI($, {
+          action: 'AddToCart',
+          event_id: event_id,
+          event_source_url: fb_pageURL,
+          content_ids: content_ids,
+          content_type: content_type,
+          value: parseFloat(cart.total_price) / 100,
+          content_name: content_name,
+          currency: Shopify.currency.active,
+          pixels: arrayFBPixelTrack,
+          shop: Shopify.shop,
+          obj_fbp_fbc: otGetAttributeFBCAndFBP(),
+          ...OT_DATA_CUSTOMER,
+          ...ot_information_campaign,
+        });
+        console.log('fire ATC cart ');
+      }
+    });
+    
+  }
+}, 2000);
+function generateEventID1(length) {
+  var a = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ123456789'.split(
+    '',
+  );
+  var b = [];
+  for (var i = 0; i < length; i++) {
+    var j = (Math.random() * (a.length - 1)).toFixed(0);
+    b[i] = a[j];
+  }
+  return b.join('');
+}
+
+</script>
